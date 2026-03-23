@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor de Contraseñas — Verificación</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    .logo {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: #aaa;
+      margin-bottom: 6px;
+      margin-top: 16px;
+    }
+
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 14px;
+      background: #252525;
+      border: 1px solid #3a3a3a;
+      border-radius: 7px;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input[type="password"]:focus { border-color: #4a90e2; }
+
+    .strength-bar {
+      height: 4px;
+      border-radius: 2px;
+      margin-top: 6px;
+      background: #2a2a2a;
+      overflow: hidden;
+    }
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 2px;
+      transition: width .3s, background .3s;
+    }
+    .strength-text {
+      font-size: 0.75rem;
+      margin-top: 4px;
+      min-height: 16px;
+      color: #888;
+    }
+
+    button {
+      margin-top: 24px;
+      width: 100%;
+      padding: 11px;
+      background: #2e6fd4;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, opacity .2s;
+    }
+    button:hover:not(:disabled) { background: #3a7ee0; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .message {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      text-align: center;
+      display: none;
+    }
+    .message.success { background: #1a3a1a; color: #4caf50; border: 1px solid #2e5e2e; }
+    .message.error   { background: #3a1a1a; color: #e57373; border: 1px solid #5e2e2e; }
+    .message.info    { background: #1a2a3a; color: #64b5f6; border: 1px solid #2e4a6e; }
+
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.82rem;
+      color: #666;
+    }
+
+    #view-invalid { display: none; text-align: center; }
+    #view-invalid .icon { font-size: 3rem; margin-bottom: 12px; }
+    #view-invalid p { color: #888; font-size: 0.9rem; line-height: 1.6; }
+
+    #view-done { display: none; text-align: center; }
+    #view-done .icon { font-size: 3rem; margin-bottom: 12px; }
+    #view-done p { color: #aaa; font-size: 0.9rem; line-height: 1.6; }
+    #view-done strong { color: #4caf50; }
+
+    #view-verified { display: none; text-align: center; }
+    #view-verified .icon { font-size: 3rem; margin-bottom: 12px; }
+    #view-verified p { color: #aaa; font-size: 0.9rem; line-height: 1.6; }
+    #view-verified strong { color: #4caf50; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <div class="logo">🔐</div>
+  <h1>Gestor de Contraseñas</h1>
+
+  <div id="view-form">
+    <p class="subtitle">Introduce tu nueva contraseña</p>
+
+    <label for="pwd">Nueva contraseña</label>
+    <input type="password" id="pwd" placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+    <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+    <div class="strength-text" id="strength-text"></div>
+
+    <label for="pwd2">Repetir contraseña</label>
+    <input type="password" id="pwd2" placeholder="Repite la contraseña" autocomplete="new-password" />
+
+    <button id="submit-btn" disabled>Guardar nueva contraseña</button>
+    <div class="message" id="msg"></div>
+  </div>
+
+  <div id="view-invalid">
+    <div class="icon">⚠️</div>
+    <h1 style="margin-bottom:10px">Enlace no válido</h1>
+    <p>Este enlace ha caducado o ya fue utilizado.<br/>Solicita un nuevo correo desde la aplicación.</p>
+  </div>
+
+  <div id="view-done">
+    <div class="icon">✅</div>
+    <h1 style="margin-bottom:10px">¡Contraseña actualizada!</h1>
+    <p>Tu contraseña se ha cambiado correctamente.<br/><strong>Ya puedes iniciar sesión.</strong></p>
+  </div>
+
+  <div id="view-verified">
+    <div class="icon">✅</div>
+    <h1 style="margin-bottom:10px">¡Cuenta verificada!</h1>
+    <p>Tu cuenta ha sido confirmada correctamente.<br/><strong>Ya puedes iniciar sesión en la aplicación.</strong></p>
+  </div>
+
+  <span class="back-link">Gestor de Contraseñas Personal</span>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+  const SUPABASE_URL  = 'https://aodcjvqhnjuuccnhrxqg.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvZGNqdnFobmp1dWNjbmhyeHFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxNDk5NTgsImV4cCI6MjA4OTcyNTk1OH0.lW2jXVyVlk8pkKkFdCZ6z98Sw4Af4zWVC2wjLDEOXIo';
+
+  const { createClient } = supabase;
+  const client = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+  const viewForm     = document.getElementById('view-form');
+  const viewInvalid  = document.getElementById('view-invalid');
+  const viewDone     = document.getElementById('view-done');
+  const viewVerified = document.getElementById('view-verified');
+  const pwd          = document.getElementById('pwd');
+  const pwd2         = document.getElementById('pwd2');
+  const submitBtn    = document.getElementById('submit-btn');
+  const msg          = document.getElementById('msg');
+  const fill         = document.getElementById('strength-fill');
+  const strengthTxt  = document.getElementById('strength-text');
+
+  function getHashParam(key) {
+    const hash = window.location.hash.substring(1);
+    const pair = hash.split('&').find(p => p.startsWith(key + '='));
+    return pair ? decodeURIComponent(pair.split('=')[1]) : null;
+  }
+
+  const hashType  = getHashParam('type');
+  const hashToken = getHashParam('access_token');
+
+  if (hashType === 'signup' || hashType === 'magiclink') {
+    viewForm.style.display     = 'none';
+    viewVerified.style.display = 'block';
+  }
+
+  let sessionReady = false;
+
+  if (hashType === 'recovery' && hashToken) {
+    client.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        sessionReady = true;
+      }
+    });
+
+    setTimeout(() => {
+      if (!sessionReady) {
+        viewForm.style.display    = 'none';
+        viewInvalid.style.display = 'block';
+      }
+    }, 4000);
+  } else if (hashType !== 'signup' && hashType !== 'magiclink') {
+    viewForm.style.display    = 'none';
+    viewInvalid.style.display = 'block';
+  }
+
+  function evaluarFortaleza(p) {
+    let score = 0;
+    if (p.length >= 6)           score++;
+    if (p.length >= 10)          score++;
+    if (/[A-Z]/.test(p))        score++;
+    if (/[0-9]/.test(p))        score++;
+    if (/[^A-Za-z0-9]/.test(p)) score++;
+    return score;
+  }
+
+  pwd.addEventListener('input', () => {
+    const p     = pwd.value;
+    const score = evaluarFortaleza(p);
+    const pct   = Math.min(100, score * 20);
+    const colors = ['#e53935','#e53935','#fb8c00','#fdd835','#43a047','#2e7d32'];
+    const labels = ['','Muy débil','Débil','Regular','Buena','Muy segura'];
+    fill.style.width      = pct + '%';
+    fill.style.background = colors[score];
+    strengthTxt.textContent = p.length > 0 ? labels[score] : '';
+    validar();
+  });
+
+  pwd2.addEventListener('input', validar);
+
+  function validar() {
+    const ok = pwd.value.length >= 6 && pwd.value === pwd2.value;
+    submitBtn.disabled = !ok;
+    pwd2.style.borderColor = (pwd2.value && pwd.value !== pwd2.value) ? '#e57373' : '#3a3a3a';
+  }
+
+  submitBtn.addEventListener('click', async () => {
+    if (!sessionReady) {
+      showMsg('El enlace no es válido o ha caducado.', 'error');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    showMsg('Guardando...', 'info');
+
+    const { error } = await client.auth.updateUser({ password: pwd.value });
+
+    if (error) {
+      showMsg('Error: ' + error.message, 'error');
+      submitBtn.disabled = false;
+    } else {
+      await client.auth.signOut();
+      viewForm.style.display = 'none';
+      viewDone.style.display = 'block';
+    }
+  });
+
+  function showMsg(text, type) {
+    msg.textContent   = text;
+    msg.className     = 'message ' + type;
+    msg.style.display = 'block';
+  }
+</script>
+</body>
+</html>
